@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tracker current calculator</title>
-<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a Bluetooth satellite tracker. You set chip output power, packet length, reporting interval, motion, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Dark, space-themed page with two large result figures, comparison bars and grouped input panels.">
+<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a Bluetooth satellite tracker. You set chip output power, packet length, reporting interval, motion, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Inputs come first in grouped panels, with two large result figures in a glowing panel beside them, then comparison bars across reporting intervals.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -24,92 +24,33 @@ p{margin:0}
 <body>
 
 <style>
-.hero{background:var(--glow);color:#fff}
-.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.05;max-width:16ch}
-.hero .lead{color:#C5C5C5;font-size:18px;max-width:62ch;margin-top:14px}
-.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:clamp(24px,4vw,40px)}
-.r{border-radius:20px;padding:22px 24px;background:rgba(5,2,18,.55);border:1px solid rgba(174,178,242,.24);backdrop-filter:blur(6px)}
-.r.dl{border-color:rgba(113,120,250,.7)}
-.r h2{font-size:16px;font-weight:500;color:#C5C5C5}
-.r .v{font-size:clamp(44px,7vw,64px);font-weight:600;line-height:1;margin:10px 0 6px;font-variant-numeric:tabular-nums}
-.r .v small{font-size:22px;font-weight:500;margin-left:6px;color:#C5C5C5}
-.r .s{color:#C5C5C5;font-size:15px}
-.r .s b{color:#fff;font-weight:600}
-.sav{margin-top:16px;font-size:17px;color:#fff}
-.sav b{color:#AEB2F2}
-.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;align-items:center}
-.seg span{color:#C5C5C5;margin-right:6px}
-.seg label{position:relative}
-.seg input{position:absolute;opacity:0;inset:0}
-.seg i{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid rgba(174,178,242,.32);font-style:normal;font-weight:500;cursor:pointer;color:#fff;background:rgba(5,2,18,.4)}
-.seg input:checked+i{background:#5A64FF;border-color:#5A64FF}
-.seg input:focus-visible+i{outline:2px solid #C4B2FF;outline-offset:2px}
-.warn{margin-top:14px;color:#FFC818;font-size:15px}
+.hero{background:var(--deep);padding-bottom:clamp(16px,2vw,24px)}
+.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.05;max-width:20ch}
+.hero .lead{color:var(--mute);font-size:18px;max-width:66ch;margin-top:12px}
 </style>
 <header class="band hero">
  <div class="wrap">
   <h1>How much current does your tracker need?</h1>
-  <p class="lead">Estimate the average transmit current of a Bluetooth® tracker sending to Hubble's Satellite Network, with and without a downlink beacon telling it when a satellite is overhead.</p>
-  <div class="seg" role="radiogroup" aria-label="Reporting interval in motion">
-   <span>Report every</span>
-   <label><input type="radio" name="iv" id="iv20" value="20"><i>20 min</i></label>
-   <label><input type="radio" name="iv" id="iv40" value="40"><i>40 min</i></label>
-   <label><input type="radio" name="iv" id="iv60" value="60" checked><i>60 min</i></label>
-  </div>
-  <div class="res" aria-live="polite">
-   <div class="r">
-    <h2>No downlink</h2>
-    <div class="v"><span id="oNo"></span><small>µA</small></div>
-    <p class="s"><b id="oNoP"></b> packets per message, spread across the pass timing uncertainty</p>
-   </div>
-   <div class="r dl">
-    <h2>With downlink beacon</h2>
-    <div class="v"><span id="oDl"></span><small>µA</small></div>
-    <p class="s"><b id="oDlP"></b> packets per message, sent only while a satellite is overhead</p>
-   </div>
-  </div>
-  <p class="sav" id="oSav"></p>
-  <p class="warn" id="oWarn" hidden></p>
+  <p class="lead">Enter your tracker's details to estimate its average transmit current on Hubble's Satellite Network, with and without a downlink beacon telling it when a satellite is overhead. Bluetooth® radio transmit current only.</p>
  </div>
 </header>
 
 <style>
-.cmp{background:var(--deep)}
-.cmp h2{font-size:clamp(24px,3vw,32px);line-height:1.1}
-.cmp .note{color:var(--mute);margin-top:6px;max-width:70ch}
-.rows{margin-top:24px;display:grid;gap:18px}
-.row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
-.row .k{font-weight:600}
-.bars{display:grid;gap:6px}
-.bar{display:flex;align-items:center;gap:10px}
-.bar div{height:22px;border-radius:4px;min-width:3px}
-.bar.no div{background:var(--ble)}
-.bar.dl div{background:var(--sat)}
-.bar span{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
-.key{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;color:var(--mute);font-size:14px}
-.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-top:28px}
-.f{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
-.f p{color:var(--mute);font-size:14px}
-.f b{display:block;font-size:24px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
-</style>
-<section class="band cmp">
- <div class="wrap">
-  <h2>Average current at each reporting interval</h2>
-  <p class="note">Every other input below stays the same. Bars share one scale.</p>
-  <div class="rows" id="rows"></div>
-  <div class="key"><span><i style="background:var(--ble)"></i>No downlink</span><span><i style="background:var(--sat)"></i>With downlink beacon</span></div>
-  <div class="facts" id="facts"></div>
- </div>
-</section>
-
-<style>
-.ins h2{font-size:clamp(24px,3vw,32px);line-height:1.1}
-.ins .note{color:var(--mute);margin-top:6px;max-width:70ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:24px}
-fieldset{margin:0;border:1px solid var(--line);border-radius:20px;padding:18px 20px 20px;background:var(--card)}
-legend{font-weight:600;font-size:18px;padding:0 6px}
-.fld{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.calc{background:var(--deep);padding-top:clamp(8px,1vw,16px)}
+.lay{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){.lay{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}.out{position:sticky;top:20px;align-self:start}}
+.ins h2,.out h2{font-size:22px;line-height:1.2}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.seg span{color:var(--mute);margin-right:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg i{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);font-style:normal;font-weight:500;cursor:pointer;color:var(--ink);background:var(--bg)}
+.seg input:checked+i{background:#5A64FF;border-color:#5A64FF;color:#fff}
+.seg input:focus-visible+i{outline:2px solid var(--link);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:18px}
+fieldset{margin:0;border:1px solid var(--line);border-radius:20px;padding:16px 18px 18px;background:var(--card)}
+legend{font-weight:600;font-size:17px;padding:0 6px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .fld:first-of-type{border-top:0}
 .fld label{font-size:15px}
 .fld label small{display:block;color:var(--dim);font-size:13px;line-height:1.35;margin-top:2px}
@@ -117,15 +58,32 @@ legend{font-weight:600;font-size:18px;padding:0 6px}
 .in input,.in select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
 .in em{font-style:normal;color:var(--dim);font-size:13px;min-width:34px}
 .in input:focus-visible,.in select:focus-visible{outline:2px solid var(--link);outline-offset:1px}
-.btns{margin-top:20px}
+.btns{margin-top:16px}
 button{font:inherit;font-weight:500;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
 button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.out{background:var(--glow);color:#fff;border-radius:20px;padding:22px 22px 24px}
+.res{display:grid;gap:14px;margin-top:16px}
+.r{border-radius:16px;padding:18px 20px;background:rgba(5,2,18,.55);border:1px solid rgba(174,178,242,.24)}
+.r.dl{border-color:rgba(113,120,250,.7)}
+.r h3{font-size:16px;font-weight:500;color:#C5C5C5}
+.r .v{font-size:clamp(40px,5vw,56px);font-weight:600;line-height:1;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+.r .v small{font-size:20px;font-weight:500;margin-left:6px;color:#C5C5C5}
+.r .s{color:#C5C5C5;font-size:15px}
+.r .s b{color:#fff;font-weight:600}
+.sav{margin-top:16px;font-size:16px}
+.warn{margin-top:12px;color:#FFC818;font-size:15px}
 </style>
-<section class="band ins">
- <div class="wrap">
-  <h2>Inputs</h2>
-  <p class="note">Change any value and the results update at once. Defaults are typical planning values, not measured results for a specific device.</p>
-  <div class="grid">
+<section class="band calc">
+ <div class="wrap lay">
+  <div class="ins">
+   <h2>Inputs</h2>
+   <div class="seg" role="radiogroup" aria-label="Reporting interval in motion">
+    <span>Report every</span>
+    <label><input type="radio" name="iv" id="iv20" value="20"><i>20 min</i></label>
+    <label><input type="radio" name="iv" id="iv40" value="40"><i>40 min</i></label>
+    <label><input type="radio" name="iv" id="iv60" value="60" checked><i>60 min</i></label>
+   </div>
+   <div class="grid">
    <fieldset><legend>Radio</legend>
     <div class="fld"><label for="pw">Chip output power</label><div class="in"><input id="pw" type="number" step="1" value="10"><em>dBm</em></div></div>
     <div class="fld"><label for="eff">Amplifier efficiency</label><div class="in"><input id="eff" type="number" step="1" min="1" max="100" value="30"><em>%</em></div></div>
@@ -152,8 +110,56 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
     <div class="fld"><label for="cr">Coverage passes per orbit<small>2 = ascending and descending</small></label><div class="in"><input id="cr" type="number" step="1" min="1" value="2"><em></em></div></div>
     <div class="fld"><label for="pd">Usable pass duration<small>Elevation high enough to close the link</small></label><div class="in"><input id="pd" type="number" step="0.5" min="0.1" value="3"><em>min</em></div></div>
    </fieldset>
+   </div>
+   <div class="btns"><button id="reset" type="button">Reset to defaults</button></div>
   </div>
-  <div class="btns"><button id="reset" type="button">Reset to defaults</button></div>
+  <aside class="out" aria-live="polite">
+   <h2>Average transmit current</h2>
+   <div class="res">
+    <div class="r">
+     <h3>No downlink</h3>
+     <div class="v"><span id="oNo"></span><small>µA</small></div>
+     <p class="s"><b id="oNoP"></b> packets per message, spread across the pass timing uncertainty</p>
+    </div>
+    <div class="r dl">
+     <h3>With downlink beacon</h3>
+     <div class="v"><span id="oDl"></span><small>µA</small></div>
+     <p class="s"><b id="oDlP"></b> packets per message, sent only while a satellite is overhead</p>
+    </div>
+   </div>
+   <p class="sav" id="oSav"></p>
+   <p class="warn" id="oWarn" hidden></p>
+  </aside>
+ </div>
+</section>
+
+<style>
+.cmp{background:var(--bg)}
+.cmp h2{font-size:clamp(24px,3vw,32px);line-height:1.1}
+.cmp .note{color:var(--mute);margin-top:6px;max-width:70ch}
+.rows{margin-top:24px;display:grid;gap:18px}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
+.row .k{font-weight:600}
+.bars{display:grid;gap:6px}
+.bar{display:flex;align-items:center;gap:10px}
+.bar div{height:22px;border-radius:4px;min-width:3px}
+.bar.no div{background:var(--ble)}
+.bar.dl div{background:var(--sat)}
+.bar span{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;color:var(--mute);font-size:14px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-top:28px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.f p{color:var(--mute);font-size:14px}
+.f b{display:block;font-size:24px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+</style>
+<section class="band cmp">
+ <div class="wrap">
+  <h2>Average current at each reporting interval</h2>
+  <p class="note">Every other input below stays the same. Bars share one scale.</p>
+  <div class="rows" id="rows"></div>
+  <div class="key"><span><i style="background:var(--ble)"></i>No downlink</span><span><i style="background:var(--sat)"></i>With downlink beacon</span></div>
+  <div class="facts" id="facts"></div>
  </div>
 </section>
 
