@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracker current calculator</title>
+<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a Bluetooth satellite tracker. You set chip output power, packet length, reporting interval, motion, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Dark, space-themed page with two large result figures, comparison bars and grouped input panels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050212;--deep:#0F0C1B;--card:#2B2836;--card2:#353049;--ink:#fff;--mute:#C5C5C5;--dim:#9F9F9F;--line:rgba(174,178,242,.16);--line2:rgba(174,178,242,.32);--act:#5A64FF;--sat:#7178FA;--ble:#A04AE8;--link:#C4B2FF;--glow:radial-gradient(60% 80% at 78% 12%,rgba(39,47,163,.85),transparent 60%),radial-gradient(60% 80% at 15% 92%,rgba(160,74,232,.7),transparent 62%),#000}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--deep:#EFEFFB;--card:#fff;--card2:#F5EEFB;--ink:#0A0F5C;--mute:#272FA3;--dim:#5E1997;--line:rgba(10,15,92,.14);--line2:rgba(10,15,92,.28);--link:#7226B6;--sat:#3A44E1;--ble:#7226B6}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#fff;--deep:#EFEFFB;--card:#fff;--card2:#F5EEFB;--ink:#0A0F5C;--mute:#272FA3;--dim:#5E1997;--line:rgba(10,15,92,.14);--line2:rgba(10,15,92,.28);--link:#7226B6;--sat:#3A44E1;--ble:#7226B6}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,5vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:600;margin:0}
+p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--glow);color:#fff}
+.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.05;max-width:16ch}
+.hero .lead{color:#C5C5C5;font-size:18px;max-width:62ch;margin-top:14px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:clamp(24px,4vw,40px)}
+.r{border-radius:20px;padding:22px 24px;background:rgba(5,2,18,.55);border:1px solid rgba(174,178,242,.24);backdrop-filter:blur(6px)}
+.r.dl{border-color:rgba(113,120,250,.7)}
+.r h2{font-size:16px;font-weight:500;color:#C5C5C5}
+.r .v{font-size:clamp(44px,7vw,64px);font-weight:600;line-height:1;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+.r .v small{font-size:22px;font-weight:500;margin-left:6px;color:#C5C5C5}
+.r .s{color:#C5C5C5;font-size:15px}
+.r .s b{color:#fff;font-weight:600}
+.sav{margin-top:16px;font-size:17px;color:#fff}
+.sav b{color:#AEB2F2}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;align-items:center}
+.seg span{color:#C5C5C5;margin-right:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg i{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid rgba(174,178,242,.32);font-style:normal;font-weight:500;cursor:pointer;color:#fff;background:rgba(5,2,18,.4)}
+.seg input:checked+i{background:#5A64FF;border-color:#5A64FF}
+.seg input:focus-visible+i{outline:2px solid #C4B2FF;outline-offset:2px}
+.warn{margin-top:14px;color:#FFC818;font-size:15px}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <h1>How much current does your tracker need?</h1>
+  <p class="lead">Estimate the average transmit current of a Bluetooth® tracker sending to Hubble's Satellite Network, with and without a downlink beacon telling it when a satellite is overhead.</p>
+  <div class="seg" role="radiogroup" aria-label="Reporting interval in motion">
+   <span>Report every</span>
+   <label><input type="radio" name="iv" id="iv20" value="20"><i>20 min</i></label>
+   <label><input type="radio" name="iv" id="iv40" value="40"><i>40 min</i></label>
+   <label><input type="radio" name="iv" id="iv60" value="60" checked><i>60 min</i></label>
+  </div>
+  <div class="res" aria-live="polite">
+   <div class="r">
+    <h2>No downlink</h2>
+    <div class="v"><span id="oNo"></span><small>µA</small></div>
+    <p class="s"><b id="oNoP"></b> packets per message, spread across the pass timing uncertainty</p>
+   </div>
+   <div class="r dl">
+    <h2>With downlink beacon</h2>
+    <div class="v"><span id="oDl"></span><small>µA</small></div>
+    <p class="s"><b id="oDlP"></b> packets per message, sent only while a satellite is overhead</p>
+   </div>
+  </div>
+  <p class="sav" id="oSav"></p>
+  <p class="warn" id="oWarn" hidden></p>
+ </div>
+</header>
+
+<style>
+.cmp{background:var(--deep)}
+.cmp h2{font-size:clamp(24px,3vw,32px);line-height:1.1}
+.cmp .note{color:var(--mute);margin-top:6px;max-width:70ch}
+.rows{margin-top:24px;display:grid;gap:18px}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
+.row .k{font-weight:600}
+.bars{display:grid;gap:6px}
+.bar{display:flex;align-items:center;gap:10px}
+.bar div{height:22px;border-radius:4px;min-width:3px}
+.bar.no div{background:var(--ble)}
+.bar.dl div{background:var(--sat)}
+.bar span{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;color:var(--mute);font-size:14px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-top:28px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.f p{color:var(--mute);font-size:14px}
+.f b{display:block;font-size:24px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+</style>
+<section class="band cmp">
+ <div class="wrap">
+  <h2>Average current at each reporting interval</h2>
+  <p class="note">Every other input below stays the same. Bars share one scale.</p>
+  <div class="rows" id="rows"></div>
+  <div class="key"><span><i style="background:var(--ble)"></i>No downlink</span><span><i style="background:var(--sat)"></i>With downlink beacon</span></div>
+  <div class="facts" id="facts"></div>
+ </div>
+</section>
+
+<style>
+.ins h2{font-size:clamp(24px,3vw,32px);line-height:1.1}
+.ins .note{color:var(--mute);margin-top:6px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:24px}
+fieldset{margin:0;border:1px solid var(--line);border-radius:20px;padding:18px 20px 20px;background:var(--card)}
+legend{font-weight:600;font-size:18px;padding:0 6px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.fld:first-of-type{border-top:0}
+.fld label{font-size:15px}
+.fld label small{display:block;color:var(--dim);font-size:13px;line-height:1.35;margin-top:2px}
+.in{display:flex;align-items:center;gap:6px}
+.in input,.in select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.in em{font-style:normal;color:var(--dim);font-size:13px;min-width:34px}
+.in input:focus-visible,.in select:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.btns{margin-top:20px}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+</style>
+<section class="band ins">
+ <div class="wrap">
+  <h2>Inputs</h2>
+  <p class="note">Change any value and the results update at once. Defaults are typical planning values, not measured results for a specific device.</p>
+  <div class="grid">
+   <fieldset><legend>Radio</legend>
+    <div class="fld"><label for="pw">Chip output power</label><div class="in"><input id="pw" type="number" step="1" value="10"><em>dBm</em></div></div>
+    <div class="fld"><label for="eff">Amplifier efficiency</label><div class="in"><input id="eff" type="number" step="1" min="1" max="100" value="30"><em>%</em></div></div>
+    <div class="fld"><label for="vb">Battery voltage</label><div class="in"><input id="vb" type="number" step="0.1" min="0.1" value="3"><em>V</em></div></div>
+    <div class="fld"><label for="pk">Packet on-air time</label><div class="in"><input id="pk" type="number" step="10" min="1" value="350"><em>ms</em></div></div>
+    <div class="fld"><label for="mp">Minimum packets per pass<small>Sent when pass timing is known exactly</small></label><div class="in"><input id="mp" type="number" step="1" min="1" value="3"><em>pkts</em></div></div>
+   </fieldset>
+   <fieldset><legend>Motion</legend>
+    <div class="fld"><label for="gt">Accelerometer motion gating<small>Report less often when stationary</small></label><div class="in"><select id="gt"><option value="1" selected>On</option><option value="0">Off</option></select></div></div>
+    <div class="fld"><label for="mf">Time in motion</label><div class="in"><input id="mf" type="number" step="5" min="0" max="100" value="25"><em>%</em></div></div>
+    <div class="fld"><label for="st">Reporting interval when stationary</label><div class="in"><input id="st" type="number" step="10" min="1" value="240"><em>min</em></div></div>
+    <div class="fld"><label for="sp">Max tracker speed<small>Worst case: all movement north-south</small></label><div class="in"><input id="sp" type="number" step="10" min="0" value="100"><em>km/h</em></div></div>
+   </fieldset>
+   <fieldset><legend>Timing without downlink</legend>
+    <div class="fld"><label for="pp">Real-time clock accuracy</label><div class="in"><input id="pp" type="number" step="5" min="0" value="50"><em>ppm</em></div></div>
+    <div class="fld"><label for="rs">Time between clock and position resyncs</label><div class="in"><input id="rs" type="number" step="1" min="0" value="28"><em>days</em></div></div>
+    <div class="fld"><label for="ot">Other pass timing uncertainty</label><div class="in"><input id="ot" type="number" step="0.5" min="0" value="0"><em>± min</em></div></div>
+   </fieldset>
+   <fieldset><legend>Constellation</legend>
+    <div class="fld"><label for="op">Orbit period</label><div class="in"><input id="op" type="number" step="1" min="1" value="95"><em>min</em></div></div>
+    <div class="fld"><label for="inc">Orbit inclination</label><div class="in"><input id="inc" type="number" step="1" min="0" max="90" value="53"><em>deg</em></div></div>
+    <div class="fld"><label for="lat">Tracker latitude</label><div class="in"><input id="lat" type="number" step="1" min="0" max="89" value="40"><em>deg</em></div></div>
+    <div class="fld"><label for="sp2">Satellites per orbital plane</label><div class="in"><input id="sp2" type="number" step="1" min="1" value="1"><em></em></div></div>
+    <div class="fld"><label for="cr">Coverage passes per orbit<small>2 = ascending and descending</small></label><div class="in"><input id="cr" type="number" step="1" min="1" value="2"><em></em></div></div>
+    <div class="fld"><label for="pd">Usable pass duration<small>Elevation high enough to close the link</small></label><div class="in"><input id="pd" type="number" step="0.5" min="0.1" value="3"><em>min</em></div></div>
+   </fieldset>
+  </div>
+  <div class="btns"><button id="reset" type="button">Reset to defaults</button></div>
+ </div>
+</section>
+
+<style>
+.how{background:var(--deep)}
+.how h2{font-size:clamp(24px,3vw,32px);line-height:1.1}
+.how ol{margin:18px 0 0;padding-left:22px;max-width:75ch;display:grid;gap:10px;color:var(--mute)}
+.how ol b{color:var(--ink);font-weight:600}
+footer{color:var(--dim);font-size:13px}
+footer p+p{margin-top:8px}
+</style>
+<section class="band how">
+ <div class="wrap">
+  <h2>How the estimate works</h2>
+  <ol>
+   <li><b>Transmit current</b> is output power divided by amplifier efficiency and battery voltage. Each packet's charge is that current times its on-air time.</li>
+   <li><b>Messages per day</b> come from the reporting interval in motion and when stationary, weighted by time in motion.</li>
+   <li><b>With a downlink beacon</b>, the tracker hears the satellite and sends the minimum packets only while it's overhead.</li>
+   <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes.</li>
+   <li><b>North-south travel</b> shifts pass time by the distance divided by the satellites' north-south ground speed at your latitude, which drops sharply near the orbit inclination.</li>
+  </ol>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">
+  <p>Planning estimate of radio transmit current only. It excludes sleep, receive, sensor and processor currents, battery self-discharge and temperature effects.</p>
+  <p>The Bluetooth® word mark and logos are registered trademarks owned by Bluetooth SIG, Inc. and any use of such marks by Hubble Network is under license.</p>
+  <p>© <span id="yr"></span> Hubble Network</p>
+ </div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['pw','eff','vb','pk','mp','gt','mf','st','sp','pp','rs','ot','op','inc','lat','sp2','cr','pd'];
+const defs={};ids.forEach(i=>defs[i]=$(i).value);
+const num=i=>{const x=parseFloat($(i).value);return isFinite(x)?x:parseFloat(defs[i])};
+const rad=d=>d*Math.PI/180;
+const f=(x,d)=>x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function model(){
+ const p=num('pw'),eff=num('eff')/100,v=num('vb'),pk=num('pk'),mp=Math.max(1,Math.round(num('mp')));
+ const gate=$('gt').value==='1',m=Math.min(1,Math.max(0,num('mf')/100)),ts=num('st');
+ const sp=num('sp'),ppm=num('pp'),rs=num('rs'),ot=num('ot');
+ const per=num('op'),inc=num('inc'),lat=num('lat'),spp=num('sp2'),cr=num('cr'),pd=num('pd');
+ const ma=10**(p/10)/eff/v, q=ma*pk/1000;
+ const rev=per/(spp*cr);
+ const g=Math.sin(rad(inc))**2-Math.sin(rad(lat))**2;
+ const nsv=g>0?6371*2*Math.PI/per*Math.sqrt(g)/Math.cos(rad(lat)):0;
+ const travel=sp*m*rs*24/2;
+ const clk=ppm*1e-6*rs*1440/2;
+ const tErr=travel>0?(nsv>0?travel/nsv:Infinity):0;
+ const U=clk+tErr+ot;
+ const pNo=Math.ceil(mp*Math.min(2*U+pd,rev)/pd-1e-9), pDl=mp;
+ const msgs=T=>gate?1440*(m/T+(1-m)/ts):1440/T;
+ const cur=(T,n)=>msgs(T)*n*q/86.4;
+ return {ma,q,rev,nsv,travel,clk,tErr,U,pNo,pDl,msgs,cur,g,blind:2*U+pd>=rev};
+}
+
+function draw(){
+ const r=model();
+ const T=+document.querySelector('input[name=iv]:checked').value;
+ const no=r.cur(T,r.pNo),dl=r.cur(T,r.pDl);
+ $('oNo').textContent=f(no,1);$('oDl').textContent=f(dl,1);
+ $('oNoP').textContent=r.pNo;$('oDlP').textContent=r.pDl;
+ $('oSav').innerHTML='';
+ const s=document.createElement('span');
+ s.textContent=no>0?'The downlink beacon cuts average current by '+f((1-dl/no)*100,0)+'%'+(r.blind?', because without it the tracker has to transmit blind for the whole gap between passes.':'.'):'';
+ $('oSav').append(s);
+ const w=$('oWarn');
+ if(r.g<=0){w.hidden=false;w.textContent='Your latitude is at or above the orbit inclination, so satellites never pass directly over it. Treat these results as unreliable.'}else w.hidden=true;
+
+ const Ts=[20,40,60],vals=Ts.map(t=>[r.cur(t,r.pNo),r.cur(t,r.pDl)]);
+ const mx=Math.max(...vals.flat(),1e-9);
+ $('rows').innerHTML=Ts.map((t,i)=>`<div class="row"><div class="k">${t} min</div><div class="bars">
+  <div class="bar no"><div style="width:${(vals[i][0]/mx*85).toFixed(2)}%"></div><span>${f(vals[i][0],1)} µA</span></div>
+  <div class="bar dl"><div style="width:${(vals[i][1]/mx*85).toFixed(2)}%"></div><span>${f(vals[i][1],1)} µA</span></div></div></div>`).join('');
+
+ const facts=[
+  ['Transmit current',f(r.ma,1)+' mA'],
+  ['Charge per packet',f(r.q,2)+' mC'],
+  ['Messages per day at '+T+' min',f(r.msgs(T),1)],
+  ['Average gap between passes',f(r.rev,1)+' min'],
+  ['Pass timing uncertainty, no downlink',isFinite(r.U)?'± '+f(r.U,1)+' min':'unbounded'],
+  ['North-south travel between resyncs',f(r.travel,0)+' km']
+ ];
+ $('facts').innerHTML=facts.map(([k,v])=>`<div class="f"><p>${k}</p><b>${v}</b></div>`).join('');
+}
+
+document.addEventListener('input',draw);
+document.addEventListener('change',draw);
+$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defs[i]);$('iv60').checked=true;draw()});
+$('yr').textContent=new Date().getFullYear();
+draw();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
