@@ -100,9 +100,8 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
    <fieldset><legend>Constellation</legend>
     <div class="fld"><label for="op">Orbit period</label><div class="in"><input id="op" type="number" step="1" min="1" value="95"><em>min</em></div></div>
     <div class="fld"><label for="inc">Orbit inclination</label><div class="in"><input id="inc" type="number" step="1" min="0" max="90" value="53"><em>deg</em></div></div>
-    <div class="fld"><label for="lat">Tracker latitude</label><div class="in"><input id="lat" type="number" step="1" min="0" max="89" value="40"><em>deg</em></div></div>
+    <div class="fld"><label for="lat">Tracker latitude<small>Last known latitude; sets the spacing of passes</small></label><div class="in"><input id="lat" type="number" step="1" min="0" max="89" value="40"><em>deg</em></div></div>
     <div class="fld"><label for="sp2">Satellites per orbital plane</label><div class="in"><input id="sp2" type="number" step="1" min="1" value="1"><em></em></div></div>
-    <div class="fld"><label for="cr">Coverage passes per orbit<small>2 = ascending and descending</small></label><div class="in"><input id="cr" type="number" step="1" min="1" value="2"><em></em></div></div>
     <div class="fld"><label for="pd">Usable pass duration<small>Elevation high enough to close the link</small></label><div class="in"><input id="pd" type="number" step="0.5" min="0.1" value="3"><em>min</em></div></div>
    </fieldset>
    </div>
@@ -173,7 +172,8 @@ footer p+p{margin-top:8px}
    <li><b>Transmit current</b> is output power divided by a 30% amplifier efficiency and a 3 V battery. Each packet's charge is that current times its on-air time.</li>
    <li><b>Satellite messages per day</b> come from the reporting interval, minus the share of time the tracker is in urban coverage and reports through the terrestrial network instead.</li>
    <li><b>With a downlink beacon</b>, the tracker hears the satellite and sends the minimum packets only while it's overhead.</li>
-   <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes. A message is never sent for longer than the time until the next message, so at short reporting intervals the tracker simply transmits continuously.</li>
+   <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes. Because it may have moved, it has to cover the longest gap anywhere it could now be, between its last known latitude and that latitude plus its possible travel. A message is never sent for longer than the time until the next message, so at short reporting intervals the tracker simply transmits continuously.</li>
+   <li><b>Pass spacing</b> depends on latitude. Each satellite crosses your latitude twice per orbit, once heading north and once heading south, and the further from the equator, the closer together those crossings get. That leaves one short gap and one long one, up to a full orbit near the inclination.</li>
    <li><b>North-south travel</b> is assumed to be the worst case, 100 km/h the whole time, averaged over the resync interval. It shifts pass time by the distance divided by the satellites' north-south ground speed at your latitude, which drops sharply near the orbit inclination.</li>
   </ol>
  </div>
@@ -188,7 +188,7 @@ footer p+p{margin-top:8px}
 <script>
 {
 const $=id=>document.getElementById(id);
-const ids=['pw','pk','mp','ur','pp','rs','ot','op','inc','lat','sp2','cr','pd'];
+const ids=['pw','pk','mp','ur','pp','rs','ot','op','inc','lat','sp2','pd'];
 const defs={};ids.forEach(i=>defs[i]=$(i).value);
 const num=i=>{const x=parseFloat($(i).value);return isFinite(x)?x:parseFloat(defs[i])};
 const rad=d=>d*Math.PI/180;
@@ -198,19 +198,26 @@ function model(){
  const p=num('pw'),eff=0.3,v=3,pk=num('pk'),mp=Math.max(1,Math.round(num('mp')));
  const u=Math.min(1,Math.max(0,num('ur')/100));
  const sp=100,ppm=num('pp'),rs=num('rs'),ot=num('ot');
- const per=num('op'),inc=num('inc'),lat=num('lat'),spp=num('sp2'),cr=num('cr'),pd=num('pd');
+ const per=num('op'),inc=num('inc'),lat=num('lat'),spp=Math.max(1,Math.round(num('sp2'))),pd=num('pd');
  const ma=10**(p/10)/eff/v, q=ma*pk/1000;
- const rev=per/(spp*cr);
+ const gaps=L=>{
+  const a=Math.min(Math.abs(L),inc),x=inc>0?Math.min(1,Math.sin(rad(a))/Math.sin(rad(inc))):1,u1=Math.asin(x),ph=[];
+  for(let k=0;k<spp;k++){ph.push((u1/(2*Math.PI)+k/spp)%1,((Math.PI-u1)/(2*Math.PI)+k/spp)%1)}
+  ph.sort((a,b)=>a-b);
+  const d=ph.map((v,i)=>i?v-ph.at(i-1):v+1-ph.at(-1));
+  return {s:Math.min(...d)*per,l:Math.max(...d)*per};
+ };
  const g=Math.sin(rad(inc))**2-Math.sin(rad(lat))**2;
  const nsv=g>0?6371*2*Math.PI/per*Math.sqrt(g)/Math.cos(rad(lat)):0;
  const travel=sp*rs*24/2;
  const clk=ppm*1e-6*rs*1440/2;
  const tErr=travel>0?(nsv>0?travel/nsv:Infinity):0;
  const U=clk+tErr+ot;
- const pNo=T=>Math.ceil(mp*Math.min(2*U+pd,rev,T)/pd-1e-9), pDl=mp;
+ const here=gaps(lat),reach=Math.min(Math.abs(lat)+travel/111.2,inc),far=gaps(reach);
+ const pNo=T=>Math.ceil(mp*Math.min(2*U+pd,far.l,T)/pd-1e-9), pDl=mp;
  const msgs=T=>1440/T*(1-u);
  const cur=(T,n)=>msgs(T)*n*q/86.4;
- return {ma,q,rev,nsv,travel,clk,tErr,U,pNo,pDl,msgs,cur,g,blind:2*U+pd>=rev};
+ return {ma,q,here,far,reach,nsv,travel,clk,tErr,U,pNo,pDl,msgs,cur,g,blind:2*U+pd>=far.l};
 }
 
 function draw(){
@@ -236,7 +243,8 @@ function draw(){
   ['Transmit current',f(r.ma,1)+' mA'],
   ['Charge per packet',f(r.q,2)+' mC'],
   ['Satellite messages per day at '+T+' min',f(r.msgs(T),1)],
-  ['Average gap between passes',f(r.rev,1)+' min'],
+  ['Gaps between passes at your latitude',f(r.here.s,0)+' and '+f(r.here.l,0)+' min'],
+  ['Longest gap without downlink',f(r.far.l,0)+' min, anywhere up to '+f(r.reach,0)+'° latitude'],
   ['Pass timing uncertainty, no downlink',isFinite(r.U)?'± '+f(r.U,1)+' min':'unbounded'],
   ['North-south travel between resyncs',f(r.travel,0)+' km']
  ];
