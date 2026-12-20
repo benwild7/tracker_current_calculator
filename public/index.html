@@ -241,12 +241,8 @@ function draw(){
 
  const facts=[
   ['Transmit current',f(r.ma,1)+' mA'],
-  ['Charge per packet',f(r.q,2)+' mC'],
-  ['Satellite messages per day at '+T+' min',f(r.msgs(T),1)],
-  ['Gaps between passes at your latitude',f(r.here.s,0)+' and '+f(r.here.l,0)+' min'],
-  ['Longest gap without downlink',f(r.far.l,0)+' min, anywhere up to '+f(r.reach,0)+'° latitude'],
-  ['Pass timing uncertainty, no downlink',isFinite(r.U)?'± '+f(r.U,1)+' min':'unbounded'],
-  ['North-south travel between resyncs',f(r.travel,0)+' km']
+  ['Energy per packet',f(r.q*3,1)+' mJ'],
+  ['Satellite packets per day at '+T+' min',f(r.msgs(T)*r.pNo(T),0)+' without downlink, '+f(r.msgs(T)*r.pDl,0)+' with beacon']
  ];
  $('facts').innerHTML=facts.map(([k,v])=>`<div class="f"><p>${k}</p><b>${v}</b></div>`).join('');
 }
