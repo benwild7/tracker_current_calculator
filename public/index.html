@@ -87,7 +87,7 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
    </div>
    <div class="grid">
    <fieldset><legend>Radio</legend>
-    <div class="fld"><label for="pw">Chip output power<small>3 V battery, 30% amplifier efficiency</small></label><div class="in"><input id="pw" type="number" step="1" value="10"><em>dBm</em></div></div>
+    <div class="fld"><label for="pw">Chip output power<small>3 V battery, 20% amplifier efficiency</small></label><div class="in"><input id="pw" type="number" step="1" value="8"><em>dBm</em></div></div>
     <div class="fld"><label for="pk">Packet on-air time</label><div class="in"><input id="pk" type="number" step="10" min="1" value="350"><em>ms</em></div></div>
     <div class="fld"><label for="mp">Minimum packets per pass<small>Sent when pass timing is known exactly</small></label><div class="in"><input id="mp" type="number" step="1" min="1" value="3"><em>pkts</em></div></div>
    </fieldset>
@@ -175,7 +175,7 @@ footer p+p{margin-top:8px}
  <div class="wrap">
   <h2>How the estimate works</h2>
   <ol>
-   <li><b>Transmit current</b> is output power divided by a 30% amplifier efficiency and a 3 V battery. Each packet's charge is that current times its on-air time.</li>
+   <li><b>Transmit current</b> is output power divided by a 20% amplifier efficiency and a 3 V battery. Each packet's charge is that current times its on-air time.</li>
    <li><b>Satellite messages per day</b> come from the reporting interval, minus the share of time the tracker is in urban coverage and reports through the terrestrial network instead.</li>
    <li><b>With a downlink beacon</b>, the tracker hears the satellite and sends the minimum packets only while it's overhead.</li>
    <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes. Because it may have moved, it has to cover the longest gap anywhere it could now be, between its last known latitude and that latitude plus its possible travel. A message is never sent for longer than the time until the next message, so at short reporting intervals the tracker simply transmits continuously.</li>
@@ -202,7 +202,7 @@ const rad=d=>d*Math.PI/180;
 const f=(x,d)=>x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 
 function model(){
- const p=num('pw'),eff=0.3,v=3,pk=num('pk'),mp=Math.max(1,Math.round(num('mp')));
+ const p=num('pw'),eff=0.2,v=3,pk=num('pk'),mp=Math.max(1,Math.round(num('mp')));
  const u=Math.min(1,Math.max(0,num('ur')/100));
  const sp=100,ppm=num('pp'),rs=num('rs');
  const per=num('op'),inc=num('inc'),lat=num('lat'),pd=num('pd');
