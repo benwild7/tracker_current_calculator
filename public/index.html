@@ -90,7 +90,7 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
     <div class="fld"><label for="mp">Minimum packets per pass<small>Sent when pass timing is known exactly</small></label><div class="in"><input id="mp" type="number" step="1" min="1" value="3"><em>pkts</em></div></div>
    </fieldset>
    <fieldset><legend>Coverage and motion</legend>
-    <div class="fld"><label for="ur">Time in urban coverage<small>The tracker sends nothing to the satellite while covered terrestrially</small></label><div class="in"><input id="ur" type="number" step="5" min="0" max="100" value="0"><em>%</em></div></div>
+    <div class="fld"><label for="ur">Time in urban coverage<small>The tracker sends nothing to the satellite while covered terrestrially</small></label><div class="in"><input id="ur" type="number" step="5" min="0" max="100" value="75"><em>%</em></div></div>
     <div class="fld"><label for="mf">Time in motion<small>Sets how far the tracker travels between resyncs</small></label><div class="in"><input id="mf" type="number" step="5" min="0" max="100" value="25"><em>%</em></div></div>
     <div class="fld"><label for="sp">Max tracker speed<small>Worst case: all movement north-south</small></label><div class="in"><input id="sp" type="number" step="10" min="0" value="100"><em>km/h</em></div></div>
    </fieldset>
