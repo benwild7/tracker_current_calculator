@@ -117,7 +117,7 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
     <div class="r">
      <h3>No downlink</h3>
      <div class="v"><span id="oNo"></span><small>µA</small></div>
-     <p class="s"><b id="oNoP"></b> packets per message, spread across the pass timing uncertainty</p>
+     <p class="s"><b id="oNoP"></b> packets per message on average, spread across the pass timing uncertainty</p>
      <p class="life">Battery life<b id="oNoL"></b></p>
     </div>
     <div class="r dl">
@@ -180,7 +180,7 @@ footer p+p{margin-top:8px}
    <li><b>With a downlink beacon</b>, the tracker hears the satellite and sends the minimum packets only while it's overhead.</li>
    <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes. Because it may have moved, it has to cover the longest gap anywhere it could now be, between its last known latitude and that latitude plus its possible travel. A message is never sent for longer than the time until the next message, so at short reporting intervals the tracker simply transmits continuously.</li>
    <li><b>Pass spacing</b> depends on latitude. Each satellite crosses your latitude twice per orbit, once heading north and once heading south, and the further from the equator, the closer together those crossings get. That leaves one short gap and one long one, up to a full orbit near the inclination.</li>
-   <li><b>North-south travel</b> is assumed to be the worst case, 100 km/h the whole time, averaged over the resync interval. It shifts pass time by the distance divided by the satellites' north-south ground speed at your latitude, which drops sharply near the orbit inclination.</li>
+   <li><b>North-south travel</b> is assumed to be the worst case, 100 km/h the whole time. The calculator steps through the time since the last sync and works out the range of latitudes the tracker could have reached. The window it must transmit across is the spread of times at which the satellites could cross that range of latitudes, plus clock drift both ways and one pass duration. That spread grows sharply near the orbit inclination. It then averages the packets needed over the whole interval.</li>
    <li><b>Battery life</b> is battery capacity divided by the average transmit current plus the current of everything else on the tracker.</li>
   </ol>
  </div>
@@ -215,16 +215,20 @@ function model(){
   return {s:Math.min(...d)*per,l:Math.max(...d)*per};
  };
  const g=Math.sin(rad(inc))**2-Math.sin(rad(lat))**2;
- const nsv=g>0?6371*2*Math.PI/per*Math.sqrt(g)/Math.cos(rad(lat)):0;
- const travel=sp*rs*24/2;
- const clk=ppm*1e-6*rs*1440/2;
- const tErr=travel>0?(nsv>0?travel/nsv:Infinity):0;
- const U=clk+tErr;
- const here=gaps(lat),reach=Math.min(Math.abs(lat)+travel/111.2,inc),far=gaps(reach);
- const pNo=T=>Math.ceil(mp*Math.min(2*U+pd,far.l,T)/pd-1e-9), pDl=mp;
+ const tc=L=>{const a=Math.max(-inc,Math.min(inc,L));return Math.asin(Math.max(-1,Math.min(1,Math.sin(rad(a))/Math.sin(rad(inc)))))*per/(2*Math.PI)};
+ const at=t=>{
+  const d=sp*t*24/111.2,lo=Math.max(lat-d,-inc),hi=Math.min(lat+d,inc);
+  const W=(tc(hi)-tc(lo))+2*ppm*1e-6*t*1440+pd;
+  return {W,gl:gaps(Math.max(Math.abs(lo),Math.abs(hi))).l};
+ };
+ const N=240,smp=Array.from({length:N},(_,k)=>at((k+0.5)/N*rs));
+ const pAt=(x,T)=>Math.ceil(mp*Math.min(x.W,x.gl,T)/pd-1e-9);
+ const pNo=T=>smp.reduce((a,x)=>a+pAt(x,T),0)/N, pDl=mp;
+ const blindShare=smp.filter(x=>x.W>=x.gl).length/N;
+ const end=at(rs);
  const msgs=T=>1440/T*(1-u);
  const cur=(T,n)=>msgs(T)*n*q/86.4;
- return {ma,q,here,far,reach,nsv,travel,clk,tErr,U,pNo,pDl,msgs,cur,g,blind:2*U+pd>=far.l};
+ return {ma,q,pNo,pDl,msgs,cur,g,blindShare,Wend:Math.min(end.W,end.gl),blind:blindShare>=0.95};
 }
 
 function draw(){
@@ -232,16 +236,19 @@ function draw(){
  const T=+document.querySelector('input[name=iv]:checked').value;
  const no=r.cur(T,r.pNo(T)),dl=r.cur(T,r.pDl);
  $('oNo').textContent=f(no,1);$('oDl').textContent=f(dl,1);
- $('oNoP').textContent=r.pNo(T);$('oDlP').textContent=r.pDl;
+ $('oNoP').textContent=f(r.pNo(T),r.pNo(T)<10?1:0);$('oDlP').textContent=r.pDl;
  const bc=num('bc'),oc=Math.max(0,num('oc'));
  const life=i=>{const h=bc/((i+oc)/1000);return h/8760>=1?f(h/8760,1)+' years':f(h/730,1)+' months'};
  $('oNoL').textContent=life(no);$('oDlL').textContent=life(dl);
  $('oSav').innerHTML='';
  const s=document.createElement('span');
  const rsd=num('rs'),dd=rsd===1?'1 day':f(rsd,0)+' days';
- s.textContent=no>0?'The downlink beacon cuts average current by '+f((1-dl/no)*100,0)+'%. '+(r.blind
-  ?'With '+dd+' between time and location syncs, a tracker without it can no longer predict passes, so it has to transmit blind for the whole gap between passes.'
-  :'With '+dd+' between time and location syncs, a tracker without it can still predict passes to within \u00b1'+f(r.U,1)+' min, so it only spreads its packets across that window.'):'';
+ const lost=rsd*(1-r.blindShare),ld=lost<1?f(lost*24,0)+' hours':f(lost,1)+' days';
+ s.textContent=no>0?'The downlink beacon cuts average current by '+f((1-dl/no)*100,0)+'%. With '+dd+' between time and location syncs, a tracker without it '+(r.blindShare>=0.95
+  ?'can\u2019t predict passes for almost all of that time, so it transmits blind for the whole gap between passes.'
+  :r.blindShare>0.05
+  ?'loses track of passes about '+ld+' after each sync, and transmits blind for the whole gap between passes from then until the next one.'
+  :'can only narrow each pass down to a window of up to '+f(r.Wend,0)+' min just before the next sync, so it spreads its packets across that window.'):'';
  $('oSav').append(s);
  const w=$('oWarn');
  if(r.g<=0){w.hidden=false;w.textContent='Your latitude is at or above the orbit inclination, so satellites never pass directly over it. Treat these results as unreliable.'}else w.hidden=true;
