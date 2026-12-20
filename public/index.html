@@ -95,7 +95,6 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
    <fieldset><legend>Timing without downlink</legend>
     <div class="fld"><label for="pp">Real-time clock accuracy</label><div class="in"><input id="pp" type="number" step="5" min="0" value="50"><em>ppm</em></div></div>
     <div class="fld"><label for="rs">Time between clock and position resyncs<small>Assumes worst-case north-south travel at 100 km/h</small></label><div class="in"><input id="rs" type="number" step="1" min="0" value="28"><em>days</em></div></div>
-    <div class="fld"><label for="ot">Other pass timing uncertainty</label><div class="in"><input id="ot" type="number" step="0.5" min="0" value="0"><em>± min</em></div></div>
    </fieldset>
    <fieldset><legend>Constellation</legend>
     <div class="fld"><label for="op">Orbit period</label><div class="in"><input id="op" type="number" step="1" min="1" value="95"><em>min</em></div></div>
@@ -188,7 +187,7 @@ footer p+p{margin-top:8px}
 <script>
 {
 const $=id=>document.getElementById(id);
-const ids=['pw','pk','mp','ur','pp','rs','ot','op','inc','lat','sp2','pd'];
+const ids=['pw','pk','mp','ur','pp','rs','op','inc','lat','sp2','pd'];
 const defs={};ids.forEach(i=>defs[i]=$(i).value);
 const num=i=>{const x=parseFloat($(i).value);return isFinite(x)?x:parseFloat(defs[i])};
 const rad=d=>d*Math.PI/180;
@@ -197,7 +196,7 @@ const f=(x,d)=>x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFracti
 function model(){
  const p=num('pw'),eff=0.3,v=3,pk=num('pk'),mp=Math.max(1,Math.round(num('mp')));
  const u=Math.min(1,Math.max(0,num('ur')/100));
- const sp=100,ppm=num('pp'),rs=num('rs'),ot=num('ot');
+ const sp=100,ppm=num('pp'),rs=num('rs');
  const per=num('op'),inc=num('inc'),lat=num('lat'),spp=Math.max(1,Math.round(num('sp2'))),pd=num('pd');
  const ma=10**(p/10)/eff/v, q=ma*pk/1000;
  const gaps=L=>{
@@ -212,7 +211,7 @@ function model(){
  const travel=sp*rs*24/2;
  const clk=ppm*1e-6*rs*1440/2;
  const tErr=travel>0?(nsv>0?travel/nsv:Infinity):0;
- const U=clk+tErr+ot;
+ const U=clk+tErr;
  const here=gaps(lat),reach=Math.min(Math.abs(lat)+travel/111.2,inc),far=gaps(reach);
  const pNo=T=>Math.ceil(mp*Math.min(2*U+pd,far.l,T)/pd-1e-9), pDl=mp;
  const msgs=T=>1440/T*(1-u);
