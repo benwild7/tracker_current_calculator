@@ -31,7 +31,7 @@ p{margin:0}
 <header class="band hero">
  <div class="wrap">
   <h1>How much current does your tracker need?</h1>
-  <p class="lead">Enter your tracker's details to estimate its average transmit current on Hubble's Satellite Network, with and without a downlink beacon telling it when a satellite is overhead. Bluetooth® radio transmit current only.</p>
+  <p class="lead">Enter your tracker's details to estimate its average transmit current on a satellite network, with and without a downlink beacon telling it when a satellite is overhead. Bluetooth® radio transmit current only.</p>
  </div>
 </header>
 
@@ -187,8 +187,7 @@ footer p+p{margin-top:8px}
 <footer class="band">
  <div class="wrap">
   <p>Planning estimate of radio transmit current only. It excludes sleep, receive, sensor and processor currents, battery self-discharge and temperature effects.</p>
-  <p>The Bluetooth® word mark and logos are registered trademarks owned by Bluetooth SIG, Inc. and any use of such marks by Hubble Network is under license.</p>
-  <p>© <span id="yr"></span> Hubble Network</p>
+  <p>The Bluetooth® word mark and logos are registered trademarks owned by Bluetooth SIG, Inc..</p>
  </div>
 </footer>
 
@@ -253,7 +252,6 @@ function draw(){
 document.addEventListener('input',draw);
 document.addEventListener('change',draw);
 $('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defs[i]);$('iv60').checked=true;draw()});
-$('yr').textContent=new Date().getFullYear();
 draw();
 }
 </script>
