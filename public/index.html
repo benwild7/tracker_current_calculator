@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tracker current calculator</title>
-<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a satellite tracker. You set chip output power, packet length, reporting interval, motion, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Inputs come first in grouped panels, with two large result figures in a glowing panel beside them, then comparison bars across reporting intervals.">
+<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a satellite tracker. You set chip output power, packet length, reporting interval, time in urban coverage, motion, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Inputs come first in grouped panels, with two large result figures in a glowing panel beside them, then comparison bars across reporting intervals.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -85,16 +85,13 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
    </div>
    <div class="grid">
    <fieldset><legend>Radio</legend>
-    <div class="fld"><label for="pw">Chip output power</label><div class="in"><input id="pw" type="number" step="1" value="10"><em>dBm</em></div></div>
-    <div class="fld"><label for="eff">Amplifier efficiency</label><div class="in"><input id="eff" type="number" step="1" min="1" max="100" value="30"><em>%</em></div></div>
-    <div class="fld"><label for="vb">Battery voltage</label><div class="in"><input id="vb" type="number" step="0.1" min="0.1" value="3"><em>V</em></div></div>
+    <div class="fld"><label for="pw">Chip output power<small>3 V battery, 30% amplifier efficiency</small></label><div class="in"><input id="pw" type="number" step="1" value="10"><em>dBm</em></div></div>
     <div class="fld"><label for="pk">Packet on-air time</label><div class="in"><input id="pk" type="number" step="10" min="1" value="350"><em>ms</em></div></div>
     <div class="fld"><label for="mp">Minimum packets per pass<small>Sent when pass timing is known exactly</small></label><div class="in"><input id="mp" type="number" step="1" min="1" value="3"><em>pkts</em></div></div>
    </fieldset>
-   <fieldset><legend>Motion</legend>
-    <div class="fld"><label for="gt">Accelerometer motion gating<small>Report less often when stationary</small></label><div class="in"><select id="gt"><option value="1" selected>On</option><option value="0">Off</option></select></div></div>
-    <div class="fld"><label for="mf">Time in motion</label><div class="in"><input id="mf" type="number" step="5" min="0" max="100" value="25"><em>%</em></div></div>
-    <div class="fld"><label for="st">Reporting interval when stationary</label><div class="in"><input id="st" type="number" step="10" min="1" value="240"><em>min</em></div></div>
+   <fieldset><legend>Coverage and motion</legend>
+    <div class="fld"><label for="ur">Time in urban coverage<small>The tracker sends nothing to the satellite while covered terrestrially</small></label><div class="in"><input id="ur" type="number" step="5" min="0" max="100" value="0"><em>%</em></div></div>
+    <div class="fld"><label for="mf">Time in motion<small>Sets how far the tracker travels between resyncs</small></label><div class="in"><input id="mf" type="number" step="5" min="0" max="100" value="25"><em>%</em></div></div>
     <div class="fld"><label for="sp">Max tracker speed<small>Worst case: all movement north-south</small></label><div class="in"><input id="sp" type="number" step="10" min="0" value="100"><em>km/h</em></div></div>
    </fieldset>
    <fieldset><legend>Timing without downlink</legend>
@@ -175,8 +172,8 @@ footer p+p{margin-top:8px}
  <div class="wrap">
   <h2>How the estimate works</h2>
   <ol>
-   <li><b>Transmit current</b> is output power divided by amplifier efficiency and battery voltage. Each packet's charge is that current times its on-air time.</li>
-   <li><b>Messages per day</b> come from the reporting interval in motion and when stationary, weighted by time in motion.</li>
+   <li><b>Transmit current</b> is output power divided by a 30% amplifier efficiency and a 3 V battery. Each packet's charge is that current times its on-air time.</li>
+   <li><b>Satellite messages per day</b> come from the reporting interval, minus the share of time the tracker is in urban coverage and reports through the terrestrial network instead.</li>
    <li><b>With a downlink beacon</b>, the tracker hears the satellite and sends the minimum packets only while it's overhead.</li>
    <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes.</li>
    <li><b>North-south travel</b> shifts pass time by the distance divided by the satellites' north-south ground speed at your latitude, which drops sharply near the orbit inclination.</li>
@@ -193,15 +190,15 @@ footer p+p{margin-top:8px}
 <script>
 {
 const $=id=>document.getElementById(id);
-const ids=['pw','eff','vb','pk','mp','gt','mf','st','sp','pp','rs','ot','op','inc','lat','sp2','cr','pd'];
+const ids=['pw','pk','mp','ur','mf','sp','pp','rs','ot','op','inc','lat','sp2','cr','pd'];
 const defs={};ids.forEach(i=>defs[i]=$(i).value);
 const num=i=>{const x=parseFloat($(i).value);return isFinite(x)?x:parseFloat(defs[i])};
 const rad=d=>d*Math.PI/180;
 const f=(x,d)=>x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 
 function model(){
- const p=num('pw'),eff=num('eff')/100,v=num('vb'),pk=num('pk'),mp=Math.max(1,Math.round(num('mp')));
- const gate=$('gt').value==='1',m=Math.min(1,Math.max(0,num('mf')/100)),ts=num('st');
+ const p=num('pw'),eff=0.3,v=3,pk=num('pk'),mp=Math.max(1,Math.round(num('mp')));
+ const u=Math.min(1,Math.max(0,num('ur')/100)),m=Math.min(1,Math.max(0,num('mf')/100));
  const sp=num('sp'),ppm=num('pp'),rs=num('rs'),ot=num('ot');
  const per=num('op'),inc=num('inc'),lat=num('lat'),spp=num('sp2'),cr=num('cr'),pd=num('pd');
  const ma=10**(p/10)/eff/v, q=ma*pk/1000;
@@ -213,7 +210,7 @@ function model(){
  const tErr=travel>0?(nsv>0?travel/nsv:Infinity):0;
  const U=clk+tErr+ot;
  const pNo=Math.ceil(mp*Math.min(2*U+pd,rev)/pd-1e-9), pDl=mp;
- const msgs=T=>gate?1440*(m/T+(1-m)/ts):1440/T;
+ const msgs=T=>1440/T*(1-u);
  const cur=(T,n)=>msgs(T)*n*q/86.4;
  return {ma,q,rev,nsv,travel,clk,tErr,U,pNo,pDl,msgs,cur,g,blind:2*U+pd>=rev};
 }
@@ -240,7 +237,7 @@ function draw(){
  const facts=[
   ['Transmit current',f(r.ma,1)+' mA'],
   ['Charge per packet',f(r.q,2)+' mC'],
-  ['Messages per day at '+T+' min',f(r.msgs(T),1)],
+  ['Satellite messages per day at '+T+' min',f(r.msgs(T),1)],
   ['Average gap between passes',f(r.rev,1)+' min'],
   ['Pass timing uncertainty, no downlink',isFinite(r.U)?'± '+f(r.U,1)+' min':'unbounded'],
   ['North-south travel between resyncs',f(r.travel,0)+' km']
