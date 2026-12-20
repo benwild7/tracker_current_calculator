@@ -238,7 +238,10 @@ function draw(){
  $('oNoL').textContent=life(no);$('oDlL').textContent=life(dl);
  $('oSav').innerHTML='';
  const s=document.createElement('span');
- s.textContent=no>0?'The downlink beacon cuts average current by '+f((1-dl/no)*100,0)+'%'+(r.blind?', because without it the tracker has to transmit blind for the whole gap between passes.':'.'):'';
+ const rsd=num('rs'),dd=rsd===1?'1 day':f(rsd,0)+' days';
+ s.textContent=no>0?'The downlink beacon cuts average current by '+f((1-dl/no)*100,0)+'%. '+(r.blind
+  ?'With '+dd+' between time and location syncs, a tracker without it can no longer predict passes, so it has to transmit blind for the whole gap between passes.'
+  :'With '+dd+' between time and location syncs, a tracker without it can still predict passes to within \u00b1'+f(r.U,1)+' min, so it only spreads its packets across that window.'):'';
  $('oSav').append(s);
  const w=$('oWarn');
  if(r.g<=0){w.hidden=false;w.textContent='Your latitude is at or above the orbit inclination, so satellites never pass directly over it. Treat these results as unreliable.'}else w.hidden=true;
