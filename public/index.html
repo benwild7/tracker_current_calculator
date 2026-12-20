@@ -173,7 +173,7 @@ footer p+p{margin-top:8px}
    <li><b>Transmit current</b> is output power divided by a 30% amplifier efficiency and a 3 V battery. Each packet's charge is that current times its on-air time.</li>
    <li><b>Satellite messages per day</b> come from the reporting interval, minus the share of time the tracker is in urban coverage and reports through the terrestrial network instead.</li>
    <li><b>With a downlink beacon</b>, the tracker hears the satellite and sends the minimum packets only while it's overhead.</li>
-   <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes.</li>
+   <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes. A message is never sent for longer than the time until the next message, so at short reporting intervals the tracker simply transmits continuously.</li>
    <li><b>North-south travel</b> is assumed to be the worst case, 100 km/h the whole time, averaged over the resync interval. It shifts pass time by the distance divided by the satellites' north-south ground speed at your latitude, which drops sharply near the orbit inclination.</li>
   </ol>
  </div>
@@ -207,7 +207,7 @@ function model(){
  const clk=ppm*1e-6*rs*1440/2;
  const tErr=travel>0?(nsv>0?travel/nsv:Infinity):0;
  const U=clk+tErr+ot;
- const pNo=Math.ceil(mp*Math.min(2*U+pd,rev)/pd-1e-9), pDl=mp;
+ const pNo=T=>Math.ceil(mp*Math.min(2*U+pd,rev,T)/pd-1e-9), pDl=mp;
  const msgs=T=>1440/T*(1-u);
  const cur=(T,n)=>msgs(T)*n*q/86.4;
  return {ma,q,rev,nsv,travel,clk,tErr,U,pNo,pDl,msgs,cur,g,blind:2*U+pd>=rev};
@@ -216,9 +216,9 @@ function model(){
 function draw(){
  const r=model();
  const T=+document.querySelector('input[name=iv]:checked').value;
- const no=r.cur(T,r.pNo),dl=r.cur(T,r.pDl);
+ const no=r.cur(T,r.pNo(T)),dl=r.cur(T,r.pDl);
  $('oNo').textContent=f(no,1);$('oDl').textContent=f(dl,1);
- $('oNoP').textContent=r.pNo;$('oDlP').textContent=r.pDl;
+ $('oNoP').textContent=r.pNo(T);$('oDlP').textContent=r.pDl;
  $('oSav').innerHTML='';
  const s=document.createElement('span');
  s.textContent=no>0?'The downlink beacon cuts average current by '+f((1-dl/no)*100,0)+'%'+(r.blind?', because without it the tracker has to transmit blind for the whole gap between passes.':'.'):'';
@@ -226,7 +226,7 @@ function draw(){
  const w=$('oWarn');
  if(r.g<=0){w.hidden=false;w.textContent='Your latitude is at or above the orbit inclination, so satellites never pass directly over it. Treat these results as unreliable.'}else w.hidden=true;
 
- const Ts=[20,40,60],vals=Ts.map(t=>[r.cur(t,r.pNo),r.cur(t,r.pDl)]);
+ const Ts=[20,40,60],vals=Ts.map(t=>[r.cur(t,r.pNo(t)),r.cur(t,r.pDl)]);
  const mx=Math.max(...vals.flat(),1e-9);
  $('rows').innerHTML=Ts.map((t,i)=>`<div class="row"><div class="k">${t} min</div><div class="bars">
   <div class="bar no"><div style="width:${(vals[i][0]/mx*85).toFixed(2)}%"></div><span>${f(vals[i][0],1)} µA</span></div>
