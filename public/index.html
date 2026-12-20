@@ -81,9 +81,9 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
    <h2>Inputs</h2>
    <div class="seg" role="radiogroup" aria-label="Reporting interval in motion">
     <span>Report every</span>
-    <label><input type="radio" name="iv" id="iv20" value="20"><i>20 min</i></label>
+    <label><input type="radio" name="iv" id="iv20" value="20" checked><i>20 min</i></label>
     <label><input type="radio" name="iv" id="iv40" value="40"><i>40 min</i></label>
-    <label><input type="radio" name="iv" id="iv60" value="60" checked><i>60 min</i></label>
+    <label><input type="radio" name="iv" id="iv60" value="60"><i>60 min</i></label>
    </div>
    <div class="grid">
    <fieldset><legend>Radio</legend>
@@ -259,7 +259,7 @@ function draw(){
 
 document.addEventListener('input',draw);
 document.addEventListener('change',draw);
-$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defs[i]);$('iv60').checked=true;draw()});
+$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defs[i]);$('iv20').checked=true;draw()});
 draw();
 }
 </script>
