@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tracker current calculator</title>
-<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a satellite tracker. You set chip output power, packet length, reporting interval, time in urban coverage, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Inputs come first in grouped panels, with two large result figures in a glowing panel beside them, then comparison bars across reporting intervals.">
+<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a satellite tracker. You set chip output power, packet length, battery capacity, other current draw, reporting interval, time in urban coverage, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Inputs come first in grouped panels, with two large result figures in a glowing panel beside them, then comparison bars across reporting intervals.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -31,7 +31,7 @@ p{margin:0}
 <header class="band hero">
  <div class="wrap">
   <h1>How much current does your tracker need?</h1>
-  <p class="lead">Enter your tracker's details to estimate its average transmit current on a satellite network, with and without a downlink beacon telling it when a satellite is overhead. Radio transmit current only.</p>
+  <p class="lead">Enter your tracker's details to estimate its average transmit current on a satellite network, with and without a downlink beacon telling it when a satellite is overhead. Battery life adds your figure for everything else the tracker draws.</p>
  </div>
 </header>
 
@@ -70,6 +70,8 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .r .v small{font-size:20px;font-weight:500;margin-left:6px;color:#C5C5C5}
 .r .s{color:#C5C5C5;font-size:15px}
 .r .s b{color:#fff;font-weight:600}
+.r .life{margin-top:10px;padding-top:10px;border-top:1px solid rgba(174,178,242,.24);font-size:15px;color:#C5C5C5}
+.r .life b{color:#fff;font-size:20px;font-weight:600;margin-left:4px}
 .sav{margin-top:16px;font-size:16px}
 .warn{margin-top:12px;color:#FFC818;font-size:15px}
 </style>
@@ -92,6 +94,10 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
    <fieldset><legend>Coverage</legend>
     <div class="fld"><label for="ur">Time in urban coverage<small>The tracker sends nothing to the satellite while covered terrestrially</small></label><div class="in"><input id="ur" type="number" step="5" min="0" max="100" value="75"><em>%</em></div></div>
    </fieldset>
+   <fieldset><legend>Battery</legend>
+    <div class="fld"><label for="bc">Battery capacity</label><div class="in"><input id="bc" type="number" step="10" min="1" value="200"><em>mAh</em></div></div>
+    <div class="fld"><label for="oc">Average current of other tracker functions<small>Sleep, sensors, processor and any terrestrial radio</small></label><div class="in"><input id="oc" type="number" step="1" min="0" value="15"><em>µA</em></div></div>
+   </fieldset>
    <fieldset><legend>Timing without downlink</legend>
     <div class="fld"><label for="pp">Real-time clock accuracy</label><div class="in"><input id="pp" type="number" step="5" min="0" value="50"><em>ppm</em></div></div>
     <div class="fld"><label for="rs">Time between clock and position resyncs<small>Assumes worst-case north-south travel at 100 km/h</small></label><div class="in"><input id="rs" type="number" step="1" min="0" value="28"><em>days</em></div></div>
@@ -113,11 +119,13 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
      <h3>No downlink</h3>
      <div class="v"><span id="oNo"></span><small>µA</small></div>
      <p class="s"><b id="oNoP"></b> packets per message, spread across the pass timing uncertainty</p>
+     <p class="life">Battery life<b id="oNoL"></b></p>
     </div>
     <div class="r dl">
      <h3>With downlink beacon</h3>
      <div class="v"><span id="oDl"></span><small>µA</small></div>
      <p class="s"><b id="oDlP"></b> packets per message, sent only while a satellite is overhead</p>
+     <p class="life">Battery life<b id="oDlL"></b></p>
     </div>
    </div>
    <p class="sav" id="oSav"></p>
@@ -174,20 +182,21 @@ footer p+p{margin-top:8px}
    <li><b>Without downlink</b>, the tracker predicts each pass from its own clock and last known position. Clock drift and north-south travel since the last resync blur that prediction, so it spreads packets across the whole uncertainty window. At worst it transmits blind across the full gap between passes. Because it may have moved, it has to cover the longest gap anywhere it could now be, between its last known latitude and that latitude plus its possible travel. A message is never sent for longer than the time until the next message, so at short reporting intervals the tracker simply transmits continuously.</li>
    <li><b>Pass spacing</b> depends on latitude. Each satellite crosses your latitude twice per orbit, once heading north and once heading south, and the further from the equator, the closer together those crossings get. That leaves one short gap and one long one, up to a full orbit near the inclination.</li>
    <li><b>North-south travel</b> is assumed to be the worst case, 100 km/h the whole time, averaged over the resync interval. It shifts pass time by the distance divided by the satellites' north-south ground speed at your latitude, which drops sharply near the orbit inclination.</li>
+   <li><b>Battery life</b> is battery capacity divided by the average transmit current plus the current of everything else on the tracker.</li>
   </ol>
  </div>
 </section>
 
 <footer class="band">
  <div class="wrap">
-  <p>Planning estimate of radio transmit current only. It excludes sleep, receive, sensor and processor currents, battery self-discharge and temperature effects.</p>
+  <p>Planning estimate. Average transmit current covers the satellite radio only. Battery life is capacity divided by that current plus the other-functions current you enter, and ignores battery self-discharge, temperature and end-of-life voltage.</p>
  </div>
 </footer>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const ids=['pw','pk','mp','ur','pp','rs','op','inc','lat','sp2','pd'];
+const ids=['pw','pk','mp','ur','bc','oc','pp','rs','op','inc','lat','sp2','pd'];
 const defs={};ids.forEach(i=>defs[i]=$(i).value);
 const num=i=>{const x=parseFloat($(i).value);return isFinite(x)?x:parseFloat(defs[i])};
 const rad=d=>d*Math.PI/180;
@@ -225,6 +234,9 @@ function draw(){
  const no=r.cur(T,r.pNo(T)),dl=r.cur(T,r.pDl);
  $('oNo').textContent=f(no,1);$('oDl').textContent=f(dl,1);
  $('oNoP').textContent=r.pNo(T);$('oDlP').textContent=r.pDl;
+ const bc=num('bc'),oc=Math.max(0,num('oc'));
+ const life=i=>{const h=bc/((i+oc)/1000);return h/8760>=1?f(h/8760,1)+' years':f(h/730,1)+' months'};
+ $('oNoL').textContent=life(no);$('oDlL').textContent=life(dl);
  $('oSav').innerHTML='';
  const s=document.createElement('span');
  s.textContent=no>0?'The downlink beacon cuts average current by '+f((1-dl/no)*100,0)+'%'+(r.blind?', because without it the tracker has to transmit blind for the whole gap between passes.':'.'):'';
