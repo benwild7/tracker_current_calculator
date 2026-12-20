@@ -224,11 +224,12 @@ function model(){
  const N=240,smp=Array.from({length:N},(_,k)=>at((k+0.5)/N*rs));
  const pAt=(x,T)=>Math.ceil(mp*Math.min(x.W,x.gl,T)/pd-1e-9);
  const pNo=T=>smp.reduce((a,x)=>a+pAt(x,T),0)/N, pDl=mp;
+ const wAvg=T=>smp.reduce((a,x)=>a+Math.min(x.W,x.gl,T),0)/N;
  const blindShare=smp.filter(x=>x.W>=x.gl).length/N;
  const end=at(rs);
  const msgs=T=>1440/T*(1-u);
  const cur=(T,n)=>msgs(T)*n*q/86.4;
- return {ma,q,pNo,pDl,msgs,cur,g,blindShare,Wend:Math.min(end.W,end.gl),blind:blindShare>=0.95};
+ return {ma,q,pNo,pDl,wAvg,pd,msgs,cur,g,blindShare,Wend:Math.min(end.W,end.gl),blind:blindShare>=0.95};
 }
 
 function draw(){
@@ -248,7 +249,7 @@ function draw(){
   ?'can\u2019t predict passes for almost all of that time, so it transmits blind for the whole gap between passes.'
   :r.blindShare>0.05
   ?'loses track of passes about '+ld+' after each sync, and transmits blind for the whole gap between passes from then until the next one.'
-  :'can only narrow each pass down to a window of up to '+f(r.Wend,0)+' min just before the next sync, so it spreads its packets across that window.'):'';
+  :'has to transmit across a window that grows from '+f(r.pd,0)+' min just after a sync to '+f(Math.min(r.Wend,T),0)+' min just before the next one, about '+f(r.wAvg(T),0)+' min on average. That is why it sends about '+f(r.pNo(T),0)+' packets per message instead of '+r.pDl+'.'):'';
  $('oSav').append(s);
  const w=$('oWarn');
  if(r.g<=0){w.hidden=false;w.textContent='Your latitude is at or above the orbit inclination, so satellites never pass directly over it. Treat these results as unreliable.'}else w.hidden=true;
