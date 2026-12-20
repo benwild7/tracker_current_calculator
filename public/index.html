@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tracker current calculator</title>
-<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a Bluetooth satellite tracker. You set chip output power, packet length, reporting interval, motion, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Inputs come first in grouped panels, with two large result figures in a glowing panel beside them, then comparison bars across reporting intervals.">
+<meta name="claude:search" content="An interactive calculator that estimates the average transmit current of a satellite tracker. You set chip output power, packet length, reporting interval, motion, clock accuracy and constellation geometry, and it compares current with and without a satellite downlink beacon. Inputs come first in grouped panels, with two large result figures in a glowing panel beside them, then comparison bars across reporting intervals.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#050212;--deep:#0F0C1B;--card:#2B2836;--card2:#353049;--ink:#fff;--mute:#C5C5C5;--dim:#9F9F9F;--line:rgba(174,178,242,.16);--line2:rgba(174,178,242,.32);--act:#5A64FF;--sat:#7178FA;--ble:#A04AE8;--link:#C4B2FF;--glow:radial-gradient(60% 80% at 78% 12%,rgba(39,47,163,.85),transparent 60%),radial-gradient(60% 80% at 15% 92%,rgba(160,74,232,.7),transparent 62%),#000}
-:root[data-theme=light]{color-scheme:light;--bg:#fff;--deep:#EFEFFB;--card:#fff;--card2:#F5EEFB;--ink:#0A0F5C;--mute:#272FA3;--dim:#5E1997;--line:rgba(10,15,92,.14);--line2:rgba(10,15,92,.28);--link:#7226B6;--sat:#3A44E1;--ble:#7226B6}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#fff;--deep:#EFEFFB;--card:#fff;--card2:#F5EEFB;--ink:#0A0F5C;--mute:#272FA3;--dim:#5E1997;--line:rgba(10,15,92,.14);--line2:rgba(10,15,92,.28);--link:#7226B6;--sat:#3A44E1;--ble:#7226B6}}
+:root{color-scheme:dark;--bg:#050212;--deep:#0F0C1B;--card:#2B2836;--card2:#353049;--ink:#fff;--mute:#C5C5C5;--dim:#9F9F9F;--line:rgba(174,178,242,.16);--line2:rgba(174,178,242,.32);--act:#5A64FF;--sat:#7178FA;--nodl:#A04AE8;--link:#C4B2FF;--glow:radial-gradient(60% 80% at 78% 12%,rgba(39,47,163,.85),transparent 60%),radial-gradient(60% 80% at 15% 92%,rgba(160,74,232,.7),transparent 62%),#000}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--deep:#EFEFFB;--card:#fff;--card2:#F5EEFB;--ink:#0A0F5C;--mute:#272FA3;--dim:#5E1997;--line:rgba(10,15,92,.14);--line2:rgba(10,15,92,.28);--link:#7226B6;--sat:#3A44E1;--nodl:#7226B6}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#fff;--deep:#EFEFFB;--card:#fff;--card2:#F5EEFB;--ink:#0A0F5C;--mute:#272FA3;--dim:#5E1997;--line:rgba(10,15,92,.14);--line2:rgba(10,15,92,.28);--link:#7226B6;--sat:#3A44E1;--nodl:#7226B6}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
@@ -31,7 +31,7 @@ p{margin:0}
 <header class="band hero">
  <div class="wrap">
   <h1>How much current does your tracker need?</h1>
-  <p class="lead">Enter your tracker's details to estimate its average transmit current on a satellite network, with and without a downlink beacon telling it when a satellite is overhead. Bluetooth® radio transmit current only.</p>
+  <p class="lead">Enter your tracker's details to estimate its average transmit current on a satellite network, with and without a downlink beacon telling it when a satellite is overhead. Radio transmit current only.</p>
  </div>
 </header>
 
@@ -143,7 +143,7 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .bars{display:grid;gap:6px}
 .bar{display:flex;align-items:center;gap:10px}
 .bar div{height:22px;border-radius:4px;min-width:3px}
-.bar.no div{background:var(--ble)}
+.bar.no div{background:var(--nodl)}
 .bar.dl div{background:var(--sat)}
 .bar span{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 .key{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;color:var(--mute);font-size:14px}
@@ -158,7 +158,7 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
   <h2>Average current at each reporting interval</h2>
   <p class="note">Every other input below stays the same. Bars share one scale.</p>
   <div class="rows" id="rows"></div>
-  <div class="key"><span><i style="background:var(--ble)"></i>No downlink</span><span><i style="background:var(--sat)"></i>With downlink beacon</span></div>
+  <div class="key"><span><i style="background:var(--nodl)"></i>No downlink</span><span><i style="background:var(--sat)"></i>With downlink beacon</span></div>
   <div class="facts" id="facts"></div>
  </div>
 </section>
@@ -187,7 +187,6 @@ footer p+p{margin-top:8px}
 <footer class="band">
  <div class="wrap">
   <p>Planning estimate of radio transmit current only. It excludes sleep, receive, sensor and processor currents, battery self-discharge and temperature effects.</p>
-  <p>The Bluetooth® word mark and logos are registered trademarks owned by Bluetooth SIG, Inc..</p>
  </div>
 </footer>
 
