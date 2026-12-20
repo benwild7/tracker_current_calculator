@@ -106,7 +106,6 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
     <div class="fld"><label for="op">Orbit period</label><div class="in"><input id="op" type="number" step="1" min="1" value="95"><em>min</em></div></div>
     <div class="fld"><label for="inc">Orbit inclination</label><div class="in"><input id="inc" type="number" step="1" min="0" max="90" value="55"><em>deg</em></div></div>
     <div class="fld"><label for="lat">Tracker latitude<small>Last known latitude; sets the spacing of passes</small></label><div class="in"><input id="lat" type="number" step="1" min="0" max="89" value="40"><em>deg</em></div></div>
-    <div class="fld"><label for="sp2">Satellites per orbital plane</label><div class="in"><input id="sp2" type="number" step="1" min="1" value="1"><em></em></div></div>
     <div class="fld"><label for="pd">Usable pass duration<small>Elevation high enough to close the link</small></label><div class="in"><input id="pd" type="number" step="0.5" min="0.1" value="3"><em>min</em></div></div>
    </fieldset>
    </div>
@@ -196,7 +195,7 @@ footer p+p{margin-top:8px}
 <script>
 {
 const $=id=>document.getElementById(id);
-const ids=['pw','pk','mp','ur','bc','oc','pp','rs','op','inc','lat','sp2','pd'];
+const ids=['pw','pk','mp','ur','bc','oc','pp','rs','op','inc','lat','pd'];
 const defs={};ids.forEach(i=>defs[i]=$(i).value);
 const num=i=>{const x=parseFloat($(i).value);return isFinite(x)?x:parseFloat(defs[i])};
 const rad=d=>d*Math.PI/180;
@@ -206,11 +205,11 @@ function model(){
  const p=num('pw'),eff=0.3,v=3,pk=num('pk'),mp=Math.max(1,Math.round(num('mp')));
  const u=Math.min(1,Math.max(0,num('ur')/100));
  const sp=100,ppm=num('pp'),rs=num('rs');
- const per=num('op'),inc=num('inc'),lat=num('lat'),spp=Math.max(1,Math.round(num('sp2'))),pd=num('pd');
+ const per=num('op'),inc=num('inc'),lat=num('lat'),pd=num('pd');
  const ma=10**(p/10)/eff/v, q=ma*pk/1000;
  const gaps=L=>{
   const a=Math.min(Math.abs(L),inc),x=inc>0?Math.min(1,Math.sin(rad(a))/Math.sin(rad(inc))):1,u1=Math.asin(x),ph=[];
-  for(let k=0;k<spp;k++){ph.push((u1/(2*Math.PI)+k/spp)%1,((Math.PI-u1)/(2*Math.PI)+k/spp)%1)}
+  ph.push(u1/(2*Math.PI),(Math.PI-u1)/(2*Math.PI));
   ph.sort((a,b)=>a-b);
   const d=ph.map((v,i)=>i?v-ph.at(i-1):v+1-ph.at(-1));
   return {s:Math.min(...d)*per,l:Math.max(...d)*per};
