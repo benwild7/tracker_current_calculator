@@ -81,9 +81,9 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
    <h2>Inputs</h2>
    <div class="seg" role="radiogroup" aria-label="Reporting interval in motion">
     <span>Report every</span>
-    <label><input type="radio" name="iv" id="iv20" value="20" checked><i>20 min</i></label>
+    <label><input type="radio" name="iv" id="iv20" value="20"><i>20 min</i></label>
     <label><input type="radio" name="iv" id="iv40" value="40"><i>40 min</i></label>
-    <label><input type="radio" name="iv" id="iv60" value="60"><i>60 min</i></label>
+    <label><input type="radio" name="iv" id="iv60" value="60" checked><i>60 min</i></label>
    </div>
    <div class="grid">
    <fieldset><legend>Radio</legend>
@@ -100,7 +100,7 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
    </fieldset>
    <fieldset><legend>Timing without downlink</legend>
     <div class="fld"><label for="pp">Real-time clock accuracy</label><div class="in"><input id="pp" type="number" step="5" min="0" value="50"><em>ppm</em></div></div>
-    <div class="fld"><label for="rs">Time between clock and position resyncs<small>Assumes worst-case north-south travel at 100 km/h</small></label><div class="in"><input id="rs" type="number" step="1" min="0" value="7"><em>days</em></div></div>
+    <div class="fld"><label for="rs">Time between clock and position resyncs<small>Assumes worst-case north-south travel at 100 km/h</small></label><div class="in"><input id="rs" type="number" step="1" min="0" value="3"><em>days</em></div></div>
    </fieldset>
    <fieldset><legend>Constellation</legend>
     <div class="fld"><label for="op">Orbit period</label><div class="in"><input id="op" type="number" step="1" min="1" value="95"><em>min</em></div></div>
@@ -270,7 +270,7 @@ function draw(){
 
 document.addEventListener('input',draw);
 document.addEventListener('change',draw);
-$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defs[i]);$('iv20').checked=true;draw()});
+$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defs[i]);$('iv60').checked=true;draw()});
 draw();
 }
 </script>
